@@ -35,6 +35,7 @@ if TYPE_CHECKING:
         X86SimRuntime,
         X86SimRuntimeDeleteResult,
     )
+    from simbox.native.wsl_gpu import WslGpuBridgeStatus
     from simbox.optimize import OptimizeReport, PinResult
     from simbox.profiles import MacDisplayPreset, VmProfile
     from simbox.smoke import SmokeTestResult
@@ -332,7 +333,35 @@ def format_native_readiness(report: X86SimReadiness) -> str:
     return "\n".join(lines)
 
 
+def format_wsl_gpu_bridge(status: WslGpuBridgeStatus) -> str:
+    if not status.wsl:
+        return "GPU bridge: not used (this host is not WSL)"
+    if not status.registered:
+        return (
+            "GPU bridge: not registered, devices draw on the CPU\n"
+            "  Hint: simbox native gpu-bridge register --linux FILE --windows FILE"
+        )
+    if status.problem is not None:
+        state = "NOT WORKING, devices draw on the CPU"
+    else:
+        state = "on" if status.enabled else "off, devices draw on the CPU"
+    lines = [
+        f"GPU bridge: {state}",
+        f"  Windows GPU:    {status.gpu}",
+        f"  Linux helper:   {status.linux_helper}",
+        f"  Windows helper: {status.windows_helper}",
+    ]
+    if status.problem is not None:
+        lines.append(f"  Problem: {status.problem}")
+        lines.append("  Hint: run 'simbox native gpu-bridge register' again.")
+    else:
+        lines.append("  Restart running devices to apply a change.")
+    return "\n".join(lines)
+
+
 def format_native_gpu_report(report: X86SimGpuReport) -> str:
+    from simbox.native.wsl_gpu import WSL_GPU_TRANSPORT, active_wsl_gpu
+
     describe_fn = _resolve_attr("describe_gpu_transport")
     lines: list[str] = []
     if report.phone:
@@ -356,6 +385,8 @@ def format_native_gpu_report(report: X86SimGpuReport) -> str:
     if auto is not None:
         udmabuf_ok = _resolve_attr("has_usable_udmabuf")()
         transport = describe_fn(auto.vendor, udmabuf_shared=udmabuf_ok)
+        if auto.name == active_wsl_gpu():
+            transport = WSL_GPU_TRANSPORT
         lines.append("")
         lines.append(f"Default transport ({auto.vendor}): {transport}")
     if report.cpu_missing:

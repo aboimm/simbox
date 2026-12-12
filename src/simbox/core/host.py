@@ -141,6 +141,15 @@ def read_host_cpuinfo_flags(cpuinfo_path: Path = Path("/proc/cpuinfo")) -> set[s
     return set()
 
 
+def is_wsl(osrelease_path: Path = Path("/proc/sys/kernel/osrelease")) -> bool:
+    """Return True on a WSL kernel (its release string names Microsoft)."""
+    try:
+        raw = read_bounded_proc_bytes(osrelease_path, 4096)
+    except OSError:
+        return False
+    return b"microsoft" in raw.lower()
+
+
 def is_software_vulkan_gpu(gpu: Mapping[str, str]) -> bool:
     """Return True if a parsed vulkaninfo GPU entry is a software/CPU renderer."""
     if gpu.get("device_type") == "PHYSICAL_DEVICE_TYPE_CPU":

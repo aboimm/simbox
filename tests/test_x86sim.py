@@ -907,6 +907,18 @@ def test_review_fixes_security_numerics_fuse_and_parsers(
         client.create_device("iphone18", "iPhone 18 Pro", gpu="--bad-flag")
     assert seen_cmds == []
 
+    # The first device on a runtime extracts frameworks for minutes; 60 s left half-made devices.
+    create_timeouts: list[object] = []
+
+    def fake_run_create(cmd: list[str], **kw: object) -> subprocess.CompletedProcess[str]:
+        create_timeouts.append(kw.get("timeout"))
+        return subprocess.CompletedProcess(cmd, 0, "/devices/iphone18\n", "")
+
+    monkeypatch.setattr("simbox.native.models.run_bounded", fake_run_create)
+    client.create_device("iphone18", "iPhone 18 Pro")
+    assert create_timeouts == [1800.0]
+    monkeypatch.setattr("simbox.native.models.run_bounded", fake_run_fold)
+
     # 5. list_models trims whitespace before checking "all".
     monkeypatch.setattr(
         "simbox.native.client.probe_x86sim_device_models",

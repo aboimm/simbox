@@ -88,7 +88,7 @@ flowchart TD
 
 ### Layer 4 — Execution Backends
 - `simbox/native/` (compatibility facade: `simbox/x86sim.py`) — Zero-VM Apple 27.2 Simulator backend:
-  - `models.py`, `presets.py`, `installer.py`, `parsers.py`, `xcode.py`, `client.py`.
+  - `models.py`, `presets.py`, `installer.py`, `parsers.py`, `xcode.py`, `client.py`, `wsl_gpu.py` (optional WSL 2 bridge to the Windows GPU).
 - `simbox/iphone.py` — macOS guest `simctl` bridge (`IphoneBridge`), multi-display `iPhone Duo` support, app bundle tar streaming, and unwedge recovery.
 - `simbox/optimize/` — Discrete host & guest VM optimization pipeline:
   - `lock.py`, `storage.py`, `pinning.py`, `toml_config.py`, `jemalloc.py`, `guest.py`, `orchestrator.py`.

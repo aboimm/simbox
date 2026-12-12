@@ -1777,6 +1777,7 @@ def _check_native_ios(
         get_x86sim_status,
         probe_x86sim_readiness,
     )
+    from simbox.native.wsl_gpu import WSL_GPU_TRANSPORT, active_wsl_gpu
 
     supported, host_note, host_hint = check_x86sim_host_supported()
     if not supported:
@@ -1807,6 +1808,10 @@ def _check_native_ios(
     else:
         vendor = "cpu"
     transport_note = describe_gpu_transport(vendor, udmabuf_shared=udmabuf_ok)
+    # vulkaninfo can't see a GPU that x86sim reaches through Windows.
+    wsl_gpu = active_wsl_gpu()
+    if wsl_gpu is not None:
+        transport_note = f"{wsl_gpu} through the {WSL_GPU_TRANSPORT}"
 
     try:
         status = get_x86sim_status(paths)

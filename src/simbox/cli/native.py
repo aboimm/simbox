@@ -28,6 +28,7 @@ from simbox.cli.formatting import (
     format_native_readiness,
     format_native_runtime_delete,
     format_native_runtimes,
+    format_wsl_gpu_bridge,
 )
 from simbox.errors import IphoneBridgeError, SimboxError
 from simbox.paths import SimboxPaths
@@ -54,6 +55,7 @@ _format_native_presets = format_native_presets
 _format_native_readiness = format_native_readiness
 _format_native_runtime_delete = format_native_runtime_delete
 _format_native_runtimes = format_native_runtimes
+_format_wsl_gpu_bridge = format_wsl_gpu_bridge
 
 
 def register_native_parsers(
@@ -120,6 +122,23 @@ def register_native_parsers(
         dest="gpu_selector",
         default=None,
         help="Assign GPU for --device (auto, cpu, nvidia, amd, intel, or GPU id).",
+    )
+
+    native_bridge = native_sub.add_parser(
+        "gpu-bridge",
+        parents=[json_parent],
+        help="WSL 2 only: render on the Windows GPU through a registered mtlvk helper pair.",
+    )
+    native_bridge.add_argument(
+        "bridge_action",
+        choices=("status", "register", "enable", "disable"),
+        help="Show the bridge, register a helper pair, or turn a registered one on or off.",
+    )
+    native_bridge.add_argument(
+        "--linux", default=None, help="Linux mtlvk with bridge support (register)."
+    )
+    native_bridge.add_argument(
+        "--windows", default=None, help="mtlvk.exe on a Windows drive such as /mnt/c (register)."
     )
 
     native_setup = native_sub.add_parser(
@@ -733,6 +752,34 @@ def register_native_parsers(
     )
 
 
+def _handle_gpu_bridge(paths: SimboxPaths, args: argparse.Namespace) -> int:
+    from simbox.native.wsl_gpu import (
+        register_wsl_gpu_bridge,
+        set_wsl_gpu_bridge_enabled,
+        wsl_gpu_bridge_status,
+    )
+
+    action = args.bridge_action
+    if action == "register":
+        if args.linux is None or args.windows is None:
+            raise SimboxError("'gpu-bridge register' needs both --linux FILE and --windows FILE")
+        register_wsl_gpu_bridge(
+            paths,
+            linux=_require_cli_path(args.linux, "--linux"),
+            windows=_require_cli_path(args.windows, "--windows"),
+        )
+    elif args.linux is not None or args.windows is not None:
+        raise SimboxError("--linux and --windows are only for 'gpu-bridge register'")
+    elif action in ("enable", "disable"):
+        set_wsl_gpu_bridge_enabled(paths, action == "enable")
+    status = wsl_gpu_bridge_status(paths)
+    if args.json:
+        _print_json({"ok": status.problem is None, **status.to_dict()})
+    else:
+        print(_format_wsl_gpu_bridge(status))
+    return 0 if status.problem is None else 1
+
+
 def handle_native_command(
     paths: SimboxPaths,
     args: argparse.Namespace,
@@ -746,6 +793,9 @@ def handle_native_command(
         else:
             print(_format_native_presets(presets))
         return 0
+
+    if args.native_cmd == "gpu-bridge":
+        return _handle_gpu_bridge(paths, args)
 
     client = _resolve_attr("NativeSimulatorClient")(paths=paths)
 

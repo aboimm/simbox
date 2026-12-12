@@ -27,6 +27,7 @@ from simbox.errors import (
     IphoneBridgeError,
     SubprocessError,
 )
+from simbox.native.wsl_gpu import wsl_gpu_bridge_env
 from simbox.paths import (
     SIMBOX_X86SIM_BIN_ENV,
     SimboxPaths,
@@ -46,6 +47,9 @@ X86SIM_RELEASES_API = "https://api.github.com/repos/x86sim/x86sim/releases"
 DEFAULT_X86SIM_TIMEOUT = 30.0
 DEFAULT_X86SIM_FETCH_TIMEOUT = 3600.0
 DEFAULT_X86SIM_BOOT_TIMEOUT = 180.0
+# The first device on a runtime also extracts framework executables from the dyld cache, which took
+# about 7 minutes when limited to 4 threads. Stopping it early leaves a half-made device behind.
+DEFAULT_X86SIM_CREATE_TIMEOUT = 1800.0
 DEFAULT_X86SIM_MIN_RUNTIME_FREE_GB = 45.0
 RUNTIME_PEAK_FREE_GB_BY_PLATFORM: dict[str, float] = {
     "watchos": 13.0,
@@ -1189,6 +1193,7 @@ def _build_x86sim_env(
             ):
                 raise HostCheckError(f"Invalid environment override for x86sim: {key!r}")
             env[key] = value
+    env.update(wsl_gpu_bridge_env(env))
     if _which_in_path("swift", env.get("PATH", os.defpath)) is None:
         swift_bin = _managed_swift_bin_dir_from_env(env)
         if swift_bin is not None and _executable_file(swift_bin / "swift"):

@@ -41,6 +41,7 @@ from simbox.errors import (
 )
 from simbox.native.models import (
     DEFAULT_X86SIM_BOOT_TIMEOUT,
+    DEFAULT_X86SIM_CREATE_TIMEOUT,
     DEFAULT_X86SIM_FETCH_TIMEOUT,
     DEFAULT_X86SIM_TIMEOUT,
     DUO_RUNTIME_BUILD,
@@ -551,7 +552,7 @@ class NativeSimulatorClient:
         *,
         gpu: str | None = None,
         strict_preset: bool = False,
-        timeout: float = 60.0,
+        timeout: float = DEFAULT_X86SIM_CREATE_TIMEOUT,
     ) -> dict[str, Any]:
         clean_name = _validate_device_name(name)
         if strict_preset:
